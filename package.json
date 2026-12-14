@@ -1,6 +1,6 @@
 {
   "name": "sec-term",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "High-fidelity terminal secrets manager for AWS SSM Parameter Store & local zero-cloud encrypted vaults supporting instant .env export, multi-target drift diffing, and zero-disk in-memory secret injection.",
   "keywords": [
     "aws",
@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
-    "tsup": "^8.2.4",
+    "tsup": "^9.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.5.4"
   },

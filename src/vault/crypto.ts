@@ -6,20 +6,23 @@ const ALGORITHM = "aes-256-gcm";
 const SALT_LENGTH = 16;
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
-const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 600_000;
+const LEGACY_PBKDF2_ITERATIONS = 100_000;
 const KEY_LENGTH = 32;
 
 export interface VaultFilePayload {
   version: 1;
   algorithm: "aes-256-gcm";
+  /** PBKDF2 iteration count used for this vault (absent in legacy vaults = 100_000). */
+  iterations?: number;
   salt: string; // hex
   iv: string; // hex
   tag: string; // hex
   ciphertext: string; // hex
 }
 
-function deriveKey(password: string, salt: Buffer): Buffer {
-  return crypto.pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, KEY_LENGTH, "sha256");
+function deriveKey(password: string, salt: Buffer, iterations: number = PBKDF2_ITERATIONS): Buffer {
+  return crypto.pbkdf2Sync(password, salt, iterations, KEY_LENGTH, "sha256");
 }
 
 /**
@@ -37,6 +40,7 @@ export function encryptVault(plaintext: string, passphrase: string): VaultFilePa
   return {
     version: 1,
     algorithm: "aes-256-gcm",
+    iterations: PBKDF2_ITERATIONS,
     salt: salt.toString("hex"),
     iv: iv.toString("hex"),
     tag: tag.toString("hex"),
@@ -57,7 +61,7 @@ export function decryptVault(payload: VaultFilePayload, passphrase: string): str
   const tag = Buffer.from(payload.tag, "hex");
   const ciphertext = Buffer.from(payload.ciphertext, "hex");
 
-  const key = deriveKey(passphrase, salt);
+  const key = deriveKey(passphrase, salt, payload.iterations ?? LEGACY_PBKDF2_ITERATIONS);
   const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(tag);
 
