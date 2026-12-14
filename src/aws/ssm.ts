@@ -1,16 +1,14 @@
-import {
-  SSMClient,
-  GetParametersByPathCommand,
-  GetParameterCommand,
-  PutParameterCommand,
-  DeleteParameterCommand,
-} from "@aws-sdk/client-ssm";
+import { awsJsonRequest } from "../utils/aws.js";
 import { SecretItem, ClientOptions, ParameterType } from "../types.js";
 
-export function getSSMClient(options: ClientOptions = {}): SSMClient {
-  return new SSMClient({
-    region: options.region || process.env.AWS_REGION || "us-east-1",
-    endpoint: options.endpoint || process.env.AWS_ENDPOINT_URL || process.env.LOCALSTACK_ENDPOINT,
+async function ssmCall(target: string, body: Record<string, unknown>, options: ClientOptions = {}): Promise<any> {
+  return awsJsonRequest({
+    service: "ssm",
+    region: options.region,
+    profile: options.profile,
+    endpoint: options.endpoint,
+    target: `AmazonSSM.${target}`,
+    body,
   });
 }
 
@@ -21,21 +19,18 @@ export async function fetchParametersByPath(
   pathPrefix: string,
   options: ClientOptions = {}
 ): Promise<SecretItem[]> {
-  const client = getSSMClient(options);
   const normalizedPrefix = pathPrefix.endsWith("/") ? pathPrefix : `${pathPrefix}/`;
 
   const items: SecretItem[] = [];
   let nextToken: string | undefined;
 
   do {
-    const command = new GetParametersByPathCommand({
+    const res = await ssmCall("GetParametersByPath", {
       Path: normalizedPrefix,
       Recursive: true,
       WithDecryption: true,
-      NextToken: nextToken,
-    });
-
-    const res = await client.send(command);
+      ...(nextToken ? { NextToken: nextToken } : {}),
+    }, options);
 
     if (res.Parameters) {
       for (const p of res.Parameters) {
@@ -52,7 +47,7 @@ export async function fetchParametersByPath(
           value: p.Value || "",
           type: (p.Type as ParameterType) || "String",
           version: p.Version,
-          lastModifiedDate: p.LastModifiedDate,
+          lastModifiedDate: p.LastModifiedDate ? new Date(p.LastModifiedDate) : undefined,
         });
       }
     }
@@ -70,13 +65,10 @@ export async function fetchSingleParameter(
   name: string,
   options: ClientOptions = {}
 ): Promise<SecretItem> {
-  const client = getSSMClient(options);
-  const command = new GetParameterCommand({
+  const res = await ssmCall("GetParameter", {
     Name: name,
     WithDecryption: true,
-  });
-
-  const res = await client.send(command);
+  }, options);
   if (!res.Parameter) {
     throw new Error(`Parameter '${name}' not found.`);
   }
@@ -90,7 +82,7 @@ export async function fetchSingleParameter(
     value: p.Value || "",
     type: (p.Type as ParameterType) || "String",
     version: p.Version,
-    lastModifiedDate: p.LastModifiedDate,
+    lastModifiedDate: p.LastModifiedDate ? new Date(p.LastModifiedDate) : undefined,
   };
 }
 
@@ -103,16 +95,13 @@ export async function putParameter(
   type: ParameterType = "SecureString",
   options: { overwrite?: boolean; kmsKeyId?: string } & ClientOptions = {}
 ): Promise<number> {
-  const client = getSSMClient(options);
-  const command = new PutParameterCommand({
+  const res = await ssmCall("PutParameter", {
     Name: name,
     Value: value,
     Type: (type === "SecretsManager" || type === "File" || type === "Vault") ? "SecureString" : type,
     Overwrite: options.overwrite !== false,
-    KeyId: options.kmsKeyId,
-  });
-
-  const res = await client.send(command);
+    ...(options.kmsKeyId ? { KeyId: options.kmsKeyId } : {}),
+  }, options);
   return res.Version || 1;
 }
 
@@ -123,9 +112,5 @@ export async function deleteParameter(
   name: string,
   options: ClientOptions = {}
 ): Promise<void> {
-  const client = getSSMClient(options);
-  const command = new DeleteParameterCommand({
-    Name: name,
-  });
-  await client.send(command);
+  await ssmCall("DeleteParameter", { Name: name }, options);
 }

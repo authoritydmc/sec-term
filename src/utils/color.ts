@@ -1,4 +1,4 @@
-import picocolors from "picocolors";
+import picocolors from "./colors.js";
 import { SecretDiffRow } from "../types.js";
 
 export function maskValue(val: string | undefined): string {

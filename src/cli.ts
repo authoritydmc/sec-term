@@ -7,7 +7,17 @@ import { fetchSingleParameter, putParameter } from "./aws/ssm.js";
 import { encryptEnvFile, decryptVaultFile } from "./vault/crypto.js";
 import { spawn } from "child_process";
 import fs from "fs";
-import picocolors from "picocolors";
+import path from "path";
+import picocolors from "./utils/colors.js";
+
+
+function pkgVersion(): string {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(path.dirname(fs.realpathSync(process.argv[1])), "..", "package.json"), "utf-8")).version;
+  } catch {
+    return "0.0.0";
+  }
+}
 
 async function main() {
   const program = new Command();
@@ -17,7 +27,7 @@ async function main() {
     .description(
       "High-fidelity terminal secrets manager for AWS SSM Parameter Store & local zero-cloud encrypted vaults."
     )
-    .version("1.1.0", "-v, --version", "Output current version");
+    .version(pkgVersion(), "-v, --version", "Output current version");
 
   // 1. Export Command
   program

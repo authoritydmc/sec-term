@@ -1,6 +1,6 @@
 {
   "name": "sec-term",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "High-fidelity terminal secrets manager for AWS SSM Parameter Store & local zero-cloud encrypted vaults supporting instant .env export, multi-target drift diffing, and zero-disk in-memory secret injection.",
   "keywords": [
     "aws",
@@ -46,7 +46,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "test": "tsx --test src/test/sec-term.test.ts",
+    "test": "tsx --test src/test/*.test.ts",
     "lint": "eslint src/ --ext .ts",
     "prepublishOnly": "npm run build && npm test",
     "release:patch": "npm version patch && git push origin main --follow-tags",
@@ -54,10 +54,7 @@
     "release:major": "npm version major && git push origin main --follow-tags"
   },
   "dependencies": {
-    "@aws-sdk/client-secrets-manager": "^3.658.0",
-    "@aws-sdk/client-ssm": "^3.658.0",
-    "commander": "^12.1.0",
-    "picocolors": "^1.1.0"
+    "commander": "^12.1.0"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
